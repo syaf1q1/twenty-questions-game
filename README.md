@@ -5,19 +5,25 @@ find it by asking yes/no questions. Ask well, guess before your moves run out, a
 **Mind Maze** mode: a 3D maze where you collect keys, dodge phantoms and ask the host at question crystals before you open
 the vault with your guess.
 
-**[Download the game (Releases page)](https://github.com/syaf1q1/twenty-questions-game/releases/latest)**
+## Download (version 1.0.0)
+
+| Your computer | Download | Size |
+|---|---|---|
+| Windows 10 or 11 (64-bit) | **[TwentyQuestions-Setup-1.0.0.exe](https://github.com/syaf1q1/twenty-questions-game/releases/download/v1.0.0/TwentyQuestions-Setup-1.0.0.exe)** | about 30 MB |
+| Linux, 64-bit (Ubuntu 22.04 or newer, Debian 12 or newer) | **[TwentyQuestions-1.0.0-x86_64.AppImage](https://github.com/syaf1q1/twenty-questions-game/releases/download/v1.0.0/TwentyQuestions-1.0.0-x86_64.AppImage)** | about 52 MB |
+
+Both files are also on the [v1.0.0 release page](https://github.com/syaf1q1/twenty-questions-game/releases/tag/v1.0.0). Newer versions, when there are any, appear on the
+[Releases page](https://github.com/syaf1q1/twenty-questions-game/releases/latest).
 
 ## Play it (no programming needed)
 
-1. **Download** the installer for your computer from the
-   [Releases page](https://github.com/syaf1q1/twenty-questions-game/releases/latest):
-   - Windows 10 or 11: `TwentyQuestions-Setup-<version>.exe`
-   - Linux (Ubuntu 22.04 or newer, Debian 12 or newer): `TwentyQuestions-<version>-x86_64.AppImage`
+1. **Download** the installer for your computer from the [Download](#download-version-100) table above:
+   `TwentyQuestions-Setup-1.0.0.exe` for Windows or `TwentyQuestions-1.0.0-x86_64.AppImage` for Linux.
 2. **Run it.**
-   - Windows: double-click the file, then Next, Next, Finish. Windows may say **"Windows protected your PC"** because the
+   - Windows: double-click `TwentyQuestions-Setup-1.0.0.exe`, then Next, Next, Finish. Windows may say **"Windows protected your PC"** because the
      game is not code-signed: click **More info**, then **Run anyway**.
    - Linux: right-click the file, Properties, Permissions, tick **Allow executing file as program** (or run
-     `chmod +x TwentyQuestions-*.AppImage`), then double-click it.
+     `chmod +x TwentyQuestions-1.0.0-x86_64.AppImage`), then double-click it.
 3. **Open the game** from the Start menu or the desktop icon (Windows), or by double-clicking the AppImage (Linux).
    Your browser opens the game, and a small "Twenty Questions is running" window appears. Closing that window stops the game.
 4. **First time only:** a setup window asks for your **OpenAI API key**. Get one at
