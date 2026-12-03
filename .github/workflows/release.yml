@@ -62,9 +62,11 @@ jobs:
 
       - name: Windows installer (Inno Setup)
         if: runner.os == 'Windows'
+        shell: pwsh  # not bash: Git Bash would turn /DAppVersion=... into a file path
         run: |
-          choco install innosetup -y --no-progress
-          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DAppVersion=$VERSION" installer/windows.iss
+          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:VERSION" installer\windows.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Linux AppImage
         if: runner.os == 'Linux'
