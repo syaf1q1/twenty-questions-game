@@ -237,7 +237,11 @@ function pickAnswer(name: string) {
 }
 
 // Full screen hides the side panel, so on Easy the beginner help is shown inside the game (it can be folded away).
-const helpOpen = ref(true)
+// On small screens (phones) both start folded so they don't cover the maze; one tap opens them.
+const roomy = typeof window !== 'undefined' && window.innerWidth > 860 && window.innerHeight > 560
+const helpOpen = ref(roomy)
+const logOpen = ref(roomy)   // the message log, for the same reason
+const WHO: Record<string, string> = { host: 'Host', scroll: 'Scroll', ghost: 'Phantom', key: 'Key' }
 function pickInGame(name: string, e: Event) {
   pickAnswer(name)
   ;(e.currentTarget as HTMLElement).blur() // keep the arrow keys walking, not moving focus between buttons
@@ -700,11 +704,22 @@ onBeforeUnmount(() => {
                   <small v-else-if="here !== 'V'">Pick one, then walk to the ⭐ exit.</small>
                 </template>
               </div>
+              <div v-if="full || pseudoFull" class="fs-help fs-log" :class="{ open: logOpen }" @touchstart.stop @touchend.stop>
+                <button type="button" class="fs-help-head" :aria-expanded="logOpen" @click="logOpen = !logOpen; ($event.currentTarget as HTMLElement).blur()">
+                  💬 Messages <span aria-hidden="true">{{ logOpen ? '▾' : '▸' }}</span>
+                </button>
+                <div v-if="logOpen" class="fs-log-lines" aria-live="polite">
+                  <div v-if="!log.length" class="fs-log-empty">Questions, answers and clues appear here.</div>
+                  <div v-for="(l, i) in log" :key="i" class="log-line" :class="l.who">
+                    <b>{{ l.who === 'you' ? (user?.username || 'You') : WHO[l.who] }}</b> {{ l.text }}
+                  </div>
+                </div>
+              </div>
             </div>
 
             <!-- latest message from the host, a scroll, a key or a phantom -->
             <Transition name="toast">
-              <div v-if="toast" :key="toast.text" class="toast" :class="toast.who">
+              <div v-if="toast && !((full || pseudoFull) && logOpen)" :key="toast.text" class="toast" :class="toast.who">
                 <b>{{ { you: user?.username || 'You', host: 'Host', scroll: 'Scroll', ghost: 'Phantom', key: 'Key' }[toast.who] }}</b> {{ toast.text }}
               </div>
             </Transition>
@@ -1102,6 +1117,11 @@ onBeforeUnmount(() => {
 .fs-help-facts { margin-top: 6px; font-size: 0.82rem; }
 .fs-help-facts b { color: #ffcf4d; font-family: var(--font-mono); }
 .fs-help small { display: block; margin-top: 8px; font-size: 0.72rem; color: rgba(243, 234, 216, 0.7); }
+.fs-log-lines { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; line-height: 1.35;
+  max-height: 34vh; overflow-y: auto; }
+.fs-log-empty { color: rgba(243, 234, 216, 0.6); font-size: 0.75rem; }
+.fs-log .log-line.host b { color: #c9a7ff; }
+.fs-log .log-line.you b { color: #4fd1a1; }
 .pick-chip.chosen { background: rgba(79, 209, 161, 0.45); border-color: #4fd1a1; }
 .pick-chip { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(79, 209, 161, 0.6); background: rgba(79, 209, 161, 0.15);
   color: #f3ead8; font: inherit; font-size: 0.82rem; text-transform: capitalize; cursor: pointer; }
