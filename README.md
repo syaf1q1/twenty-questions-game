@@ -1,85 +1,87 @@
-# Twenty Questions: FastAPI + LangGraph backend, Nuxt 4 frontend
+# Twenty Questions
 
-## Project layout
-```
-twenty_questions_game/
-├─ .env                  OPENAI_MODEL, OPENAI_API_KEY, DATABASE_URL, optional SMTP_* e-mail settings (never share this file)
-├─ twenty/
-│  ├─ rules.py           secrets + game rules (no AI)
-│  ├─ graph.py           LangGraph game flow (ask / guess / hint / reveal)
-│  ├─ llm.py, models.py  OpenAI calls + JSON shapes
-│  ├─ db.py              PostgreSQL connection pool + schema
-│  ├─ auth.py            sign-up, log-in, sessions, temporary password, change username/password
-│  ├─ mailer.py          sends e-mail through any SMTP provider, or saves it to data/outbox/
-│  ├─ service.py         saved games (PostgresSaver) + leaderboard
-│  └─ api.py             FastAPI routes used by the frontend
-└─ frontend/             Nuxt 4 app
-   └─ app/pages/         index, login, register, forgot-password, set-password, reset-password, play, leaderboard, profile
-```
+A game of deduction against an AI host. The host thinks of a secret (an animal, a food, an object or a place) and you
+find it by asking yes/no questions. Ask well, guess before your moves run out, and climb the leaderboard. There is also a
+**Mind Maze** mode: a 3D maze where you collect keys, dodge phantoms and ask the host at question crystals before you open
+the vault with your guess.
 
-## Database: PostgreSQL
-Add this line to `.env` with your own postgres password:
-```
-DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/twenty_questions
-```
-On first start the backend creates the `twenty_questions` database and all tables
-(`users`, `sessions`, `password_resets`, `games`, plus LangGraph's `checkpoint*` tables).
-You can browse them in pgAdmin 4.
+**[Download the game (Releases page)](https://github.com/syaf1q1/twenty-questions-game/releases/latest)**
 
-## Install (once)
-In the `game` conda env:
-```
-conda activate game
-uv pip install --python "%CONDA_PREFIX%\python.exe" fastapi "uvicorn[standard]" "psycopg[binary]" psycopg-pool langgraph-checkpoint-postgres
-cd frontend
-npm install
-```
+## Play it (no programming needed)
 
-## Run (two terminals)
-Terminal 1: backend, from `twenty_questions_game`
-```
-conda activate game
-python -m uvicorn twenty.api:app --reload --port 8000
-```
-Terminal 2: frontend, from `twenty_questions_game\frontend`
-```
-npm run dev
-```
-Open http://localhost:3000. Nuxt forwards every `/api/...` call to the backend on port 8000.
+1. **Download** the installer for your computer from the
+   [Releases page](https://github.com/syaf1q1/twenty-questions-game/releases/latest):
+   - Windows 10 or 11: `TwentyQuestions-Setup-<version>.exe`
+   - Linux (Ubuntu 22.04 or newer, Debian 12 or newer): `TwentyQuestions-<version>-x86_64.AppImage`
+2. **Run it.**
+   - Windows: double-click the file, then Next, Next, Finish. Windows may say **"Windows protected your PC"** because the
+     game is not code-signed: click **More info**, then **Run anyway**.
+   - Linux: right-click the file, Properties, Permissions, tick **Allow executing file as program** (or run
+     `chmod +x TwentyQuestions-*.AppImage`), then double-click it.
+3. **Open the game** from the Start menu or the desktop icon (Windows), or by double-clicking the AppImage (Linux).
+   Your browser opens the game, and a small "Twenty Questions is running" window appears. Closing that window stops the game.
+4. **First time only:** a setup window asks for your **OpenAI API key**. Get one at
+   [platform.openai.com/api-keys](https://platform.openai.com/api-keys), paste it, press **Test key**, then
+   **Save and play**. Adding an email address and its *app password* is optional: it is only needed if you want
+   **Forgot password** to work. Without it, press **Skip email**.
 
-## Features
-| Requirement | Where |
+   ![The first-run setup window](docs/setup-popup.png)
+5. **Create an account and play.** Pick Easy, Medium or Hard on the start cover and press Start.
+
+### The rules
+
+- The host thinks of a secret and tells you its category.
+- Each **question**, **guess** and **hint** uses one move. On Medium you have 20 moves.
+- The host answers only **yes**, **no**, **sometimes** or **unsure**.
+- A hint unlocks after 10 moves on Medium (after 3 on Easy, none on Hard).
+- Guess the secret before your moves run out to win. Fewer moves means more points: 100 points minus 5 for every extra move
+  (at least 10), times the level bonus.
+- The clock only runs while you play; Pause (or leaving the tab) stops it.
+
+### Controls
+
+| Game | Keys |
 |---|---|
-| Nuxt 4 frontend connected to the game | `frontend/`, proxy in `nuxt.config.ts` |
-| Log-in, account creation, forgot password (temporary password by e-mail) | `/login`, `/register`, `/forgot-password`, `/set-password` |
-| Unique in-game ID (e.g. `TQ-3ZBT34`) | `auth.new_player_id()` + `users_player_id_key` UNIQUE constraint |
-| Game state saved in a database | PostgreSQL: LangGraph `checkpoint*` tables (full state) + `games` table |
-| Leaderboard | `/leaderboard`, `service.leaderboard()` |
-| Set username, change password | `/profile` |
-| Win effect | `components/Confetti.vue` + glow/zoom animation; wrong guesses shake |
-| Pixel-art avatars | `utils/avatars.ts`, `components/PixelAvatar.vue`, picked on `/profile` |
-| Mind Maze mode | `/maze`, `twenty/maze.py`, `maze_games` table, Maze tab on the leaderboard |
+| Classic | Type a question and press **Enter**. **Space** starts or resumes, **Esc** pauses |
+| Mind Maze | **Arrow keys** or **W A S D** to walk, **Space** or **F** to punch a phantom, **P** to pause, **V** to switch view, **M** for the big map. The full-screen button is on the game screen. On touch screens use the joystick |
 
-Notes:
-- Passwords are hashed with scrypt; sessions are random tokens (stored hashed).
-- **Forgot password** e-mails a temporary password (like `K7PM-Q2XD-9HTA`). It works once, for
-  30 minutes, and does not replace the real password, so nobody can lock you out just by knowing your e-mail.
-  Logging in with it takes you to `/set-password` to choose a new password before you can play.
-  The page says the same thing whether or not the e-mail has an account, and only one e-mail per minute is sent.
-  - **No e-mail account needed:** with nothing set in `.env`, each e-mail is saved as an `.html` file in
-    `data/outbox/` (open it in a browser). Nothing leaves your computer. `data/` is git-ignored.
-  - **Real e-mail:** any provider with SMTP works (Outlook, Brevo, Mailtrap, Gmail...). Add to `.env`:
-    ```
-    SMTP_HOST=smtp.office365.com
-    SMTP_PORT=587
-    SMTP_USER=you@outlook.com
-    SMTP_PASSWORD=your-password
-    MAIL_FROM=you@outlook.com
-    ```
-    (`GMAIL_ADDRESS` + `GMAIL_APP_PASSWORD` also work as a Gmail shortcut.)
-  - `SHOW_RESET_LINK=1` additionally shows the temporary password on the page while using the outbox (dev only).
-- Scoring: each win gives 100 points minus 5 for every extra move (minimum 10).
-- You can log in with your email, username or player ID.
+### Your OpenAI key and what it costs
+
+The AI host runs on **your own** OpenAI key, so OpenAI charges **your** account. A full 20-move game costs about
+**$0.00067** (less than a tenth of a US cent), so 1,000 games cost about $0.67
+(measured over 20 games with gpt-6-luna, see [submission/cost_report.md](submission/cost_report.md)).
+The key stays on your computer and is never shown again in full.
+
+### Where your data lives
+
+Your accounts, games, leaderboard and settings (including your key) are kept in your own data folder, not in the install folder:
+
+- Windows: `%APPDATA%\TwentyQuestions` (open it by typing that into the File Explorer address bar)
+- Linux: `~/.config/twenty-questions`
+
+Updating the game keeps this folder.
+
+### Uninstall
+
+- Windows: Settings, Apps, **Twenty Questions**, Uninstall (or Start menu, Uninstall Twenty Questions). It asks
+  **"Also remove my data?"**. Choose Yes only if you want to delete your accounts and saved key too.
+- Linux: delete the AppImage file. To delete your data as well, delete `~/.config/twenty-questions`.
+
+### Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| The page does not open | Look for the "Twenty Questions is running" window and press **Open the game**, or open `http://localhost:8401` in your browser yourself |
+| "OpenAI rejected your API key" or "no credit left" | The setup window opens again by itself. Paste a working key, or add credit at platform.openai.com/settings/organization/billing |
+| Port in use | The game picks the next free port by itself (8402, 8403 ...). Use the address shown in the "running" window |
+| I want to change my key or email | Click the **gear** button (Settings) at the top of the page |
+| Forgot password says it is off | You skipped email. Add an email and app password in Settings |
+| Something else | On Windows the game writes its messages to `game.log` in your data folder. On Linux, start the AppImage from a terminal to see them |
+
+## Developers
+
+Running from source, tests, building the installers and how to contribute: see [DEVELOPING.md](DEVELOPING.md).
+How the page talks to the backend: see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Difficulty levels
 Pick **Easy**, **Medium** or **Hard** on the Start cover of either game (the choice is remembered).
@@ -132,10 +134,6 @@ The maze is real-time 3D with Three.js (`components/MazeScene.vue`). Every model
 - After 10 moves the torch lights the whole maze for 5 seconds (1 move).
 - Score = 100 − 5 per extra move (min 10) + 1 point per 6 seconds left (max 30).
 
-The server keeps the maze, items, position, moves, keys, hearts and clock in Postgres and replays every step,
+The server keeps the maze, items, position, moves, keys, hearts and clock in its database and replays every step,
 so walls can't be walked through and the vault can't be opened without the keys. Phantoms are animated in the browser.
 
-## Test players (local only)
-`seed_players.py` signs up eight test players (`@example.test` addresses) and plays real games through the API to fill
-the leaderboard. Set `SEED_PASSWORD` in `.env` first (they all use it), then run `python seed_players.py` with the
-backend running. To wipe all players and games: `DROP DATABASE twenty_questions;` in pgAdmin/psql.

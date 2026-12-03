@@ -15,8 +15,6 @@ import time
 import uuid
 from collections import deque
 
-from psycopg.types.json import Jsonb
-
 from twenty import db, rules
 from twenty.graph import host_prompt
 from twenty.llm import BadReply, ask_json
@@ -167,7 +165,7 @@ class MazeService:
             history = row["history"] + [{"who": "host", "text": f"Time is up! It was {name}."}]
             row = conn.execute("UPDATE maze_games SET status = 'lost', finished_at = deadline, history = %s, "
                                "updated_at = %s WHERE id = %s RETURNING *",
-                               (Jsonb(history), db.now(), row["id"])).fetchone()
+                               (db.Json(history), db.now(), row["id"])).fetchone()
         return row
 
     def create(self, user_id: int, difficulty: str = "medium") -> dict:
@@ -186,8 +184,8 @@ class MazeService:
                             created_at, deadline, updated_at, paused_at, started, hearts, keys_total,
                             difficulty, time_limit)
                             VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,FALSE,%s,%s,%s,%s)""",
-                         (game_id, user_id, secret_id, layout["grid"], Jsonb(layout["items"]),
-                          Jsonb(layout["ghosts"]), Jsonb(pick_clues(secret_id, lv["scrolls"])),
+                         (game_id, user_id, secret_id, layout["grid"], db.Json(layout["items"]),
+                          db.Json(layout["ghosts"]), db.Json(pick_clues(secret_id, lv["scrolls"])),
                           look("0" * lv["size"] ** 2, *START, lv["sight"]), start, start + lv["time"], start, start,
                           lv["hearts"], lv["keys"], difficulty, lv["time"]))
         return self.view(user_id, game_id)
@@ -327,7 +325,7 @@ class MazeService:
             row = conn.execute("""UPDATE maze_games SET pos_x=%s, pos_y=%s, seen=%s, items=%s, clues=%s,
                                   history=%s, used=%s, steps=steps+%s, torch_used=%s, status=%s, finished_at=%s,
                                   updated_at=%s, hearts=%s, keys=%s WHERE id=%s RETURNING *""",
-                               (x, y, seen, Jsonb(items), Jsonb(clues), Jsonb(history[-60:]), used, walked,
+                               (x, y, seen, db.Json(items), db.Json(clues), db.Json(history[-60:]), used, walked,
                                 torch_used, status, finished, db.now(), hearts, keys, game_id)).fetchone()
         return self._public(row, torch)
 

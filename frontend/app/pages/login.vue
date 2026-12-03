@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { status: setup } = useSetup()
 definePageMeta({ middleware: 'guest' })
 const route = useRoute()
 const { login } = useAuth()
@@ -33,8 +34,9 @@ async function submit() {
     </form>
     <div v-if="route.query.reset" class="alert ok">Your password was reset. Log in with the new one.</div>
     <div v-if="error" class="alert error">{{ error }}</div>
+    <div v-if="setup && !setup.password_reset" class="alert">Password reset is off. Add an email in Settings.</div>
     <div class="links">
-      <NuxtLink to="/forgot-password">Forgot password?</NuxtLink>
+      <NuxtLink v-if="!setup || setup.password_reset" to="/forgot-password">Forgot password?</NuxtLink>
       <NuxtLink to="/register">Create an account</NuxtLink>
     </div>
   </div>

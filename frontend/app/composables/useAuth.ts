@@ -31,6 +31,8 @@ export function useAuth() {
     try {
       return (await $fetch(`/api${path}`, { ...opts, headers })) as T
     } catch (err: any) {
+      // OpenAI refused the key (wrong, revoked, no credit): show why and open Settings again
+      if (err?.statusCode === 424) useSetup().reopen(err?.data?.detail || 'Check your OpenAI key in Settings.')
       if (err?.statusCode === 401 && token.value && !path.startsWith('/auth/')) {
         token.value = null
         user.value = null

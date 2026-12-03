@@ -11,22 +11,37 @@ Put these in .env:
 
 GMAIL_ADDRESS + GMAIL_APP_PASSWORD still work as a shortcut for Gmail.
 
-With nothing set, nothing leaves your computer: each e-mail is saved as an .html file in data/outbox/
-(open it in a browser to read it). Good for development and demos without any e-mail account.
+With nothing set:
+  - from source (developers): nothing leaves your computer, each e-mail is saved as an .html file in
+    data/outbox/ (open it in a browser to read it).
+  - the installed game: e-mail is off, so "Forgot password" is off until the player adds an e-mail in Settings.
+
+The installed game's Settings pop-up fills in the same names (SMTP_HOST is guessed from the address).
 """
 
 import logging
-import os
 import re
 import smtplib
 import ssl
 import time
 from email.message import EmailMessage
 from email.utils import formataddr
-from pathlib import Path
+
+from twenty import settings
 
 log = logging.getLogger("twenty.mailer")
-OUTBOX = Path(__file__).resolve().parents[1] / "data" / "outbox"
+
+# Mail servers guessed from the address: (host, port). Port 465 = SSL, 587 = STARTTLS.
+PROVIDERS = {
+    "gmail.com": ("smtp.gmail.com", 465), "googlemail.com": ("smtp.gmail.com", 465),
+    "outlook.com": ("smtp.office365.com", 587), "hotmail.com": ("smtp.office365.com", 587),
+    "live.com": ("smtp.office365.com", 587), "msn.com": ("smtp.office365.com", 587),
+    "yahoo.com": ("smtp.mail.yahoo.com", 465), "ymail.com": ("smtp.mail.yahoo.com", 465),
+}
+
+
+def guess_server(address: str) -> tuple[str, int] | None:
+    return PROVIDERS.get(address.rsplit("@", 1)[-1].strip().lower())
 
 
 class MailError(Exception):
@@ -34,7 +49,7 @@ class MailError(Exception):
 
 
 def _env(name: str) -> str:
-    return os.environ.get(name, "").strip()
+    return settings.get(name)
 
 
 def smtp_settings() -> dict | None:
@@ -50,14 +65,19 @@ def smtp_settings() -> dict | None:
 
 
 def mode() -> str:
-    """'smtp' when an e-mail account is set up, otherwise 'outbox'."""
-    return "smtp" if smtp_settings() else "outbox"
+    """'smtp' when an e-mail account is set up; otherwise 'outbox' from source and 'off' in the installed game."""
+    if smtp_settings():
+        return "smtp"
+    return "off" if settings.installed() else "outbox"
 
 
-def send(to: str, subject: str, text: str, html: str | None = None) -> str:
-    """Send the e-mail (or save it to the outbox). Returns where it went."""
-    cfg = smtp_settings()
+def send(to: str, subject: str, text: str, html: str | None = None, cfg: dict | None = None) -> str:
+    """Send the e-mail (or save it to the outbox). Returns where it went. `cfg` overrides the saved account
+    (used by the Test email button before anything is saved)."""
+    cfg = cfg or smtp_settings()
     if not cfg:
+        if mode() == "off":
+            raise MailError("E-mail is off. Add an e-mail address in Settings.")
         return _save_to_outbox(to, subject, text, html)
     msg = EmailMessage()
     msg["From"] = formataddr(("Twenty Questions", cfg["sender"] or "no-reply@localhost"))
@@ -87,6 +107,7 @@ def send(to: str, subject: str, text: str, html: str | None = None) -> str:
 
 
 def _save_to_outbox(to: str, subject: str, text: str, html: str | None) -> str:
+    OUTBOX = settings.data_dir() / "outbox"
     OUTBOX.mkdir(parents=True, exist_ok=True)
     name = f"{time.strftime('%Y%m%d-%H%M%S')}-{re.sub(r'[^a-z0-9]+', '_', to.lower())}.html"
     body = html or "<pre>" + text.replace("&", "&amp;").replace("<", "&lt;") + "</pre>"
