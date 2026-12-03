@@ -236,6 +236,13 @@ function pickAnswer(name: string) {
   text.value = name
 }
 
+// Full screen hides the side panel, so on Easy the beginner help is shown inside the game (it can be folded away).
+const helpOpen = ref(true)
+function pickInGame(name: string, e: Event) {
+  pickAnswer(name)
+  ;(e.currentTarget as HTMLElement).blur() // keep the arrow keys walking, not moving focus between buttons
+}
+
 // phantoms step faster on hard and slower on easy
 let ghostEvery = 0
 function startGhosts() {
@@ -678,6 +685,21 @@ onBeforeUnmount(() => {
                   {{ game.keys }}/{{ game.keys_total }}
                 </b>
               </div>
+              <div v-if="(full || pseudoFull) && game.helpers && playing" class="fs-help" :class="{ open: helpOpen }"
+                   @touchstart.stop @touchend.stop>
+                <button type="button" class="fs-help-head" :aria-expanded="helpOpen" @click="helpOpen = !helpOpen; ($event.currentTarget as HTMLElement).blur()">
+                  🌱 Beginner help <span aria-hidden="true">{{ helpOpen ? '▾' : '▸' }}</span>
+                </button>
+                <template v-if="helpOpen">
+                  <div class="fs-help-facts">Starts with <b>{{ game.helpers.first_letter }}</b> · <b>{{ game.helpers.length }}</b> letters</div>
+                  <div class="pick-row">
+                    <button v-for="c in game.helpers.choices" :key="c" type="button" class="pick-chip" :class="{ chosen: text === c }"
+                            :disabled="busy" @click="pickInGame(c, $event)">{{ c }}</button>
+                  </div>
+                  <small v-if="text && game.helpers.choices.includes(text) && here !== 'V'">“{{ text }}” is ready. Walk to the ⭐ exit and press Guess.</small>
+                  <small v-else-if="here !== 'V'">Pick one, then walk to the ⭐ exit.</small>
+                </template>
+              </div>
             </div>
 
             <!-- latest message from the host, a scroll, a key or a phantom -->
@@ -1070,6 +1092,17 @@ onBeforeUnmount(() => {
 .level-badge.medium { color: var(--gold); }
 .level-badge.hard { color: var(--bad); }
 .pick-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.fs-help {
+  pointer-events: auto; width: 220px; padding: 8px 12px 10px; border-radius: 12px; font-family: var(--font-body);
+  background: rgba(14, 12, 20, 0.78); border: 1px solid rgba(79, 209, 161, 0.55); color: #f3ead8; backdrop-filter: blur(6px);
+}
+.fs-help:not(.open) { width: auto; padding: 6px 12px; }
+.fs-help-head { all: unset; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; width: 100%;
+  font-weight: 700; font-size: 0.85rem; color: #4fd1a1; }
+.fs-help-facts { margin-top: 6px; font-size: 0.82rem; }
+.fs-help-facts b { color: #ffcf4d; font-family: var(--font-mono); }
+.fs-help small { display: block; margin-top: 8px; font-size: 0.72rem; color: rgba(243, 234, 216, 0.7); }
+.pick-chip.chosen { background: rgba(79, 209, 161, 0.45); border-color: #4fd1a1; }
 .pick-chip { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(79, 209, 161, 0.6); background: rgba(79, 209, 161, 0.15);
   color: #f3ead8; font: inherit; font-size: 0.82rem; text-transform: capitalize; cursor: pointer; }
 .pick-chip:hover:not(:disabled) { background: rgba(79, 209, 161, 0.3); }
