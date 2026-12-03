@@ -1,0 +1,19 @@
+# secrets and local settings: never commit
+.env
+.vscode/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# generated
+reports/
+data/
+build/
+dist/
+
+# frontend
+node_modules/
+.nuxt/
+.output/
