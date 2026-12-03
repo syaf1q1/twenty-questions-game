@@ -480,3 +480,11 @@ a { color: var(--gold); }
   .nav-links { gap: 12px; }
   .nav-links .pill.with-avatar { font-size: 0; gap: 0; padding: 3px; }
 }
+
+/* Settings (gear) button in the nav */
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: transparent;
+  display: grid; place-items: center; cursor: pointer; color: var(--text); transition: border-color 0.2s, background 0.2s;
+}
+.icon-btn:hover { border-color: var(--gold); background: var(--hover); }
+.icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }

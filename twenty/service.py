@@ -1,13 +1,11 @@
-"""Games saved in PostgreSQL. The full LangGraph state lives in the checkpoint tables
-(PostgresSaver); a summary row per game lives in `games` so we can list games and build the leaderboard.
+"""Saved games. The full LangGraph state lives in the checkpointer (SQLite or Postgres, see db.py);
+a summary row per game lives in `games` so we can list games and build the leaderboard.
 
 Each game has a stopwatch: a new game waits for Start, Pause freezes it, and it stops when the game ends.
 While a game is paused the host won't take questions."""
 
 import threading
 import uuid
-
-from langgraph.checkpoint.postgres import PostgresSaver
 
 from twenty import db, rules
 from twenty.graph import build_graph
@@ -20,9 +18,7 @@ class GameNotFound(Exception):
 class GameService:
     def __init__(self):
         db.init_db()
-        saver = PostgresSaver(db.pool())
-        saver.setup()  # creates LangGraph's checkpoint tables the first time
-        self.graph = build_graph(saver)
+        self.graph = build_graph(db.checkpointer())  # creates LangGraph's checkpoint tables the first time
         self._locks: dict[str, threading.Lock] = {}
         self._locks_guard = threading.Lock()
 

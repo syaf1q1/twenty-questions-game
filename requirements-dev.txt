@@ -1,0 +1,4 @@
+# Tests (python -m pytest). Not part of the installed game.
+-r requirements.txt
+pytest==9.2.0
+httpx==0.29.0

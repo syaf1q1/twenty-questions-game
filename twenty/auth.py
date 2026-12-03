@@ -10,8 +10,6 @@ import logging
 import re
 import secrets
 
-from psycopg import errors
-
 from twenty import db
 
 log = logging.getLogger("twenty.auth")
@@ -117,8 +115,8 @@ def register(email: str, username: str, password: str) -> tuple[str, dict]:
                         "VALUES (%s, %s, %s, %s, %s, %s) RETURNING *",
                         (email, username, new_player_id(), pw_hash, db.now(), secrets.choice(AVATARS))).fetchone()
                 break
-            except errors.UniqueViolation as exc:
-                if exc.diag.constraint_name != "users_player_id_key":
+            except db.UNIQUE_ERRORS as exc:
+                if db.constraint_name(exc) != "users_player_id_key":
                     raise AuthError("That email or username is already in use.", 409) from None
         else:
             raise AuthError("Could not create a unique player id, try again.", 500)
